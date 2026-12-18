@@ -10,6 +10,9 @@
 #     with:
 #       cask: artwall
 #       asset: ArtWall-${{ needs.release.outputs.version }}-macOS.dmg
+#       # From the m monorepo, where the release lives on another (public) repo:
+#       # tag: v${{ needs.release.outputs.version }}
+#       # repository: baileywickham/ArtWall
 #     secrets: inherit   # needs TAP_DEPLOY_KEY (write deploy key on this repo)
 name: Bump cask
 
@@ -29,6 +32,11 @@ on:
         required: false
         type: string
         default: ""
+      repository:
+        description: owner/repo whose release holds the asset (defaults to the calling repo)
+        required: false
+        type: string
+        default: ""
     secrets:
       TAP_DEPLOY_KEY:
         required: true
@@ -41,10 +49,11 @@ jobs:
         id: rel
         env:
           TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
+          REPO: ${{ inputs.repository != '' && inputs.repository || github.repository }}
         run: |
           echo "tag=$TAG"            >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}"    >> "$GITHUB_OUTPUT"
-          echo "url=https://github.com/${{ github.repository }}/releases/download/${TAG}/${{ inputs.asset }}" >> "$GITHUB_OUTPUT"
+          echo "url=https://github.com/${REPO}/releases/download/${TAG}/${{ inputs.asset }}" >> "$GITHUB_OUTPUT"
 
       - name: Download asset and compute sha256
         id: hash
